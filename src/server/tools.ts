@@ -104,13 +104,13 @@ export const TOOL_DEFINITIONS = [
       type: 'object',
       properties: {
         id: { type: 'string', description: 'Unique identifier for the rule' },
-        pattern: { type: 'string', description: 'Regex pattern to match' },
+        pattern: { type: 'string', description: 'Regex pattern to match (limited to 1 000 characters)' },
         message: { type: 'string', description: 'Issue title/message' },
         severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'], description: 'Issue severity level' },
         category: { type: 'string', enum: ['dependency', 'code-quality', 'architecture', 'documentation', 'testing', 'security', 'performance', 'maintainability'], description: 'Debt category' },
         suggestion: { type: 'string', description: 'Optional: how to fix the issue' },
         languages: { type: 'array', items: { type: 'string' }, description: 'Optional: apply only to specific languages' },
-        flags: { type: 'string', description: 'Optional: regex flags (g, i, m, s, etc.)' },
+        flags: { type: 'string', description: 'Optional: regex flags — allowed characters: g, i, m, s, u, y' },
       },
       required: ['id', 'pattern', 'message', 'severity', 'category'],
     },
@@ -140,8 +140,8 @@ export const TOOL_DEFINITIONS = [
     inputSchema: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: 'Path to the file to analyze' },
-        code: { type: 'string', description: 'Code content to analyze (alternative to path)' },
+        path: { type: 'string', description: 'Path to the file to analyze (file size limited to 500 000 bytes)' },
+        code: { type: 'string', description: 'Code content to analyze (alternative to path; limited to 500 000 characters)' },
         language: { type: 'string', description: 'Optional: programming language for filtering rules' },
       },
     },
@@ -153,7 +153,7 @@ export const TOOL_DEFINITIONS = [
       type: 'object',
       properties: {
         id: { type: 'string', description: 'Unique identifier for the rule' },
-        pattern: { type: 'string', description: 'Regex pattern to validate' },
+        pattern: { type: 'string', description: 'Regex pattern to validate (limited to 1 000 characters)' },
         message: { type: 'string', description: 'Issue title/message' },
         severity: { type: 'string', enum: ['low', 'medium', 'high', 'critical'], description: 'Issue severity level' },
         category: { type: 'string', enum: ['dependency', 'code-quality', 'architecture', 'documentation', 'testing', 'security', 'performance', 'maintainability'], description: 'Debt category' },

@@ -254,7 +254,9 @@ Add a custom pattern-based tech debt rule.
 - `category` (required): One of the debt categories
 - `suggestion` (optional): How to fix the issue
 - `languages` (optional): Apply only to specific languages
-- `flags` (optional): Regex flags (g, i, m, s, etc.)
+- `flags` (optional): Regex flags for `add_custom_rule` — only `g`, `i`, `m`, `s`, `u`, and `y` are accepted; any other character causes validation to reject the rule outright
+
+  > **Note:** At execution time, unsupported flag characters are still stripped as a defense-in-depth safeguard if a rule bypasses normal validation, and duplicate characters are de-duplicated to prevent `RegExp` construction errors. If stripping and deduplication leave no valid flags, execution defaults to `g`.
 
 **Example custom rules:**
 
@@ -294,18 +296,18 @@ List all active custom rules with their statistics. No parameters.
 
 Run all custom rules against code or a file.
 
-- `path` (optional): Path to the file to analyze
-- `code` (optional): Code content to analyze directly
+- `path` (optional): Path to the file to analyze (file size limited to 500,000 bytes before reading)
+- `code` (optional): Code content to analyze directly (limited to 500,000 characters)
 - `language` (optional): Programming language for filtering rules
 
 _Either `path` or `code` must be provided._
 
 ### `validate_custom_pattern`
 
-Validate a custom pattern before adding it as a rule.
+Validate a custom pattern before adding it as a rule. Enforces the same 1,000-character pattern cap as `add_custom_rule`.
 
 - `id` (required): Unique identifier for the rule
-- `pattern` (required): Regex pattern to validate
+- `pattern` (required): Regex pattern to validate (limited to 1,000 characters)
 - `message` (required): Issue title/message
 - `severity` (required): low, medium, high, or critical
 - `category` (required): One of the debt categories

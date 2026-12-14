@@ -231,6 +231,82 @@ console.log("test3");`;
       const validation = CustomRulesEngine.validatePattern(pattern);
       expect(validation.valid).toBe(false);
     });
+
+    it('rejects pattern whose length exceeds 1000 characters', () => {
+      const pattern: CustomPattern = {
+        id: 'long-rule',
+        pattern: 'a'.repeat(1001),
+        severity: 'low',
+        category: 'code-quality',
+        message: 'Too long',
+      };
+
+      const validation = CustomRulesEngine.validatePattern(pattern);
+      expect(validation.valid).toBe(false);
+      expect(validation.errors.some(e => e.includes('maximum length'))).toBe(true);
+    });
+
+    it('accepts pattern exactly at the 1000-character limit', () => {
+      const pattern: CustomPattern = {
+        id: 'boundary-rule',
+        pattern: 'a'.repeat(1000),
+        severity: 'low',
+        category: 'code-quality',
+        message: 'At boundary',
+      };
+
+      const validation = CustomRulesEngine.validatePattern(pattern);
+      expect(validation.valid).toBe(true);
+    });
+
+    it('rejects flags containing disallowed characters', () => {
+      const pattern: CustomPattern = {
+        id: 'bad-flags-rule',
+        pattern: 'test',
+        flags: 'gx',  // 'x' is not a valid JS regex flag
+        severity: 'low',
+        category: 'code-quality',
+        message: 'Bad flags',
+      };
+
+      const validation = CustomRulesEngine.validatePattern(pattern);
+      expect(validation.valid).toBe(false);
+      expect(validation.errors.some(e => e.includes('Invalid regex flags'))).toBe(true);
+    });
+
+    it('accepts all valid flag characters', () => {
+      const pattern: CustomPattern = {
+        id: 'good-flags-rule',
+        pattern: 'test',
+        flags: 'gimsuy',
+        severity: 'low',
+        category: 'code-quality',
+        message: 'All valid flags',
+      };
+
+      const validation = CustomRulesEngine.validatePattern(pattern);
+      // This verifies the flags contain only valid JavaScript RegExp flag characters.
+      expect(validation.valid).toBe(true);
+      expect(validation.errors).toHaveLength(0);
+    });
+
+    it('strips disallowed flag characters at execution time for rules bypassing validation', () => {
+      const engine = new CustomRulesEngine();
+      const pattern: CustomPattern = {
+        id: 'bad-flags-exec',
+        pattern: 'hello',
+        flags: 'gX',  // 'X' is disallowed — stripped to 'g' at runtime
+        severity: 'low',
+        category: 'code-quality',
+        message: 'Bad flags at exec',
+      };
+
+      // Add directly (bypassing validatePattern) to simulate a config-loaded rule
+      engine.addRule(pattern);
+      // Should not throw and should still find the match
+      const issues = engine.executeRules('test.ts', 'hello world');
+      expect(issues.length).toBe(1);
+    });
   });
 
   describe('Helper Methods', () => {
@@ -335,6 +411,46 @@ console.log("test3");`;
       // Every match is zero-length, so all are skipped — no issues emitted, no infinite loop.
       const issues = engine.executeRules('test.ts', code);
       expect(issues.length).toBe(0);
+    });
+  });
+
+  describe('MAX_PATTERN_LENGTH defense-in-depth at execution time', () => {
+    it('returns empty array and calls onRuleError for oversized patterns added directly via addRule', () => {
+      const errors: Array<{ id: string; error: Error }> = [];
+      const engineWithErrCb = new CustomRulesEngine(
+        undefined,
+        (id, error) => errors.push({ id, error })
+      );
+
+      const oversizedPattern: CustomPattern = {
+        id: 'oversized-rule',
+        pattern: 'a'.repeat(1_001),
+        severity: 'low',
+        category: 'code-quality',
+        message: 'Oversized',
+      };
+
+      // Bypass validatePattern by calling addRule directly
+      engineWithErrCb.addRule(oversizedPattern);
+      const issues = engineWithErrCb.executeRules('test.ts', 'aaaa');
+      expect(issues).toHaveLength(0);
+      expect(errors).toHaveLength(1);
+      expect(errors[0].id).toBe('oversized-rule');
+      expect(errors[0].error.message).toMatch(/exceeds maximum length/);
+    });
+
+    it('executes a pattern at exactly MAX_PATTERN_LENGTH without error', () => {
+      const exactPattern: CustomPattern = {
+        id: 'exact-length-rule',
+        pattern: 'a'.repeat(1_000),
+        severity: 'low',
+        category: 'code-quality',
+        message: 'Exact length',
+      };
+
+      engine.addRule(exactPattern);
+      // Should not throw and returns results normally (no match in this content)
+      expect(() => engine.executeRules('test.ts', 'hello')).not.toThrow();
     });
   });
 
